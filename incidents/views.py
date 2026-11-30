@@ -1,5 +1,5 @@
 from django.contrib import messages
-from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
+from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin, UserPassesTestMixin
 from django.db import transaction
 from django.db.models import Q
 from django.http import HttpResponseNotAllowed
@@ -139,5 +139,8 @@ class IncidentCommentCreateView(LoginRequiredMixin, View):
         return HttpResponseNotAllowed(["POST"])
 
 
-class CvHomeView(TemplateView):
+class CvHomeView(LoginRequiredMixin, UserPassesTestMixin, TemplateView):
     template_name = "pages/cv.html"
+
+    def test_func(self):
+        return self.request.user.has_perm("incidents.view_all_incidents")

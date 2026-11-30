@@ -190,11 +190,19 @@ class IncidentSecurityTests(TestCase):
         self.assertEqual(assigned_ids, {analyst.pk})
         self.assertNotIn(ordinary_user.pk, assigned_ids)
 
-    def test_homepage_contains_cv_and_login_link(self):
-        response = self.client.get(reverse("incidents:home"))
+    def test_cv_is_visible_only_to_administrators(self):
+        home_url = reverse("incidents:home")
+        response = self.client.get(home_url)
+        self.assertRedirects(response, f"{reverse('login')}?next={home_url}", fetch_redirect_response=False)
+
+        self.client.force_login(self.alice)
+        self.assertEqual(self.client.get(home_url).status_code, 403)
+
+        admin = get_user_model().objects.create_superuser(username="cv-admin", password="test-password-only")
+        self.client.force_login(admin)
+        response = self.client.get(home_url)
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Benson Jean-Marc Arthur")
-        self.assertContains(response, reverse("login"))
 
     def test_comment_is_escaped_and_audited_without_storing_body_in_metadata(self):
         self.client.force_login(self.alice)
